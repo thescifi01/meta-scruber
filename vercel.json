@@ -1,5 +1,7 @@
 {
   "routes": [
+    { "src": "/tools/?", "dest": "/tools/index.html" },
+    { "src": "/drop-link/?", "dest": "/tools/drop-link/index.html" },
     { "src": "/", "dest": "/metaindex.html" }
   ]
 }
