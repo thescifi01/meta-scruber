@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101114">
+<title>DropLink — Direct file transfer</title>
+<style>
+:root{color-scheme:dark;--bg:#101114;--panel:#191c21;--line:#30343d;--muted:#a5aab4;--text:#f5f6f8;--accent:#b8f36b;--danger:#ff8989}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#242b1d 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,sans-serif;min-height:100vh}.wrap{width:min(900px,calc(100% - 32px));margin:auto;padding:26px 0 60px}a{color:inherit}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:55px}.brand{font-weight:800;letter-spacing:.1em;text-decoration:none}.brand span{color:var(--accent)}.back{color:var(--muted);text-decoration:none;font-size:13px}.eyebrow{font:12px ui-monospace,monospace;color:var(--accent);letter-spacing:.16em;text-transform:uppercase}h1{font-size:clamp(44px,8vw,76px);letter-spacing:-.065em;line-height:.96;margin:14px 0 18px}.lead{color:var(--muted);font-size:17px;max-width:650px}.notice{margin:26px 0;padding:14px 16px;border:1px solid #45513a;background:#1b2118;border-radius:12px;color:#dce9ce;font-size:13px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:28px}.panel{background:linear-gradient(145deg,#202329,#17191e);border:1px solid var(--line);border-radius:18px;padding:22px;min-width:0}.panel h2{font-size:20px;margin:0 0 6px}.muted{color:var(--muted);font-size:13px;margin:0 0 18px}.step{font:11px ui-monospace,monospace;color:var(--accent);letter-spacing:.12em;margin-bottom:9px}label{display:block;font-size:13px;margin:16px 0 7px;color:#d9dce2}input[type=file],textarea{width:100%;background:#101216;border:1px solid #383d47;border-radius:10px;color:var(--text);padding:12px;font:13px ui-monospace,monospace}textarea{min-height:112px;resize:vertical;overflow-wrap:anywhere}button,.download{border:0;border-radius:10px;padding:12px 16px;background:var(--accent);color:#141710;font-weight:750;cursor:pointer;font-size:14px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}button.secondary{background:#292d34;color:var(--text);border:1px solid #414650}button:disabled{opacity:.4;cursor:not-allowed}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.status{margin-top:18px;padding:12px;border-radius:10px;background:#111419;color:var(--muted);font-size:13px;min-height:46px}.status.good{color:#d8f4bd}.status.bad{color:var(--danger)}.progress{height:8px;background:#30343b;border-radius:10px;overflow:hidden;margin-top:12px}.bar{height:100%;width:0;background:var(--accent);transition:width .15s}.stats{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font:12px ui-monospace,monospace;margin-top:8px}.hidden{display:none!important}.foot{color:var(--muted);font-size:12px;margin-top:28px;line-height:1.7}.foot strong{color:#e8eaf0}.wide{grid-column:1/-1}.transfer-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.file-name{overflow-wrap:anywhere;font-weight:650}.pill{font:11px ui-monospace,monospace;border:1px solid #48513d;color:var(--accent);border-radius:30px;padding:4px 9px}@media(max-width:680px){.grid{grid-template-columns:1fr}.top{margin-bottom:42px}.panel{padding:18px}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="top"><a class="brand" href="/tools/">META<span>·</span>TOOLS</a><a class="back" href="/tools/">← All tools</a></header>
+<div class="eyebrow">Peer-to-peer · WebRTC</div>
+<h1>Send files.<br>Not uploads.</h1>
+<p class="lead">Transfer a file directly between two browsers. The file is sent over an encrypted WebRTC data channel and is not stored in cloud storage.</p>
+<div class="notice"><strong>How connection works:</strong> Exchange the connection codes using any chat you already trust. The codes contain connection details, not your file. A public STUN service helps browsers find each other; this version does not include a TURN relay, so some restrictive networks may not connect. Keep this page open on both devices.</div>
+<div class="grid">
+<section class="panel">
+<div class="step">01 / SENDER</div><h2>Send a file</h2><p class="muted">Choose a file up to 1 GB, then create a one-time offer.</p>
+<label for="file">Choose file</label><input id="file" type="file">
+<div class="actions"><button id="makeOffer">Create connection code</button></div>
+<label for="offerOut">Your offer code</label><textarea id="offerOut" readonly placeholder="Your offer appears here…"></textarea>
+<div class="actions"><button class="secondary" id="copyOffer" disabled>Copy offer</button></div>
+<label for="answerIn">Paste receiver's answer</label><textarea id="answerIn" placeholder="Paste the answer code you received…"></textarea>
+<div class="actions"><button id="connect" disabled>Connect &amp; send</button></div>
+<div id="sendStatus" class="status" role="status">Choose a file to begin.</div>
+<div class="progress"><div class="bar" id="sendBar"></div></div>
+<div class="stats"><span id="sendPercent">0%</span><span id="sendSpeed">—</span><span id="sendEta">—</span></div>
+</section>
+<section class="panel">
+<div class="step">02 / RECEIVER</div><h2>Receive a file</h2><p class="muted">Paste the sender's offer, then return your answer code.</p>
+<label for="offerIn">Sender's offer code</label><textarea id="offerIn" placeholder="Paste the offer code here…"></textarea>
+<div class="actions"><button id="makeAnswer">Create answer code</button></div>
+<label for="answerOut">Your answer code</label><textarea id="answerOut" readonly placeholder="Your answer appears here…"></textarea>
+<div class="actions"><button class="secondary" id="copyAnswer" disabled>Copy answer</button></div>
+<div id="receiveStatus" class="status" role="status">Waiting for an offer.</div>
+<div class="progress"><div class="bar" id="receiveBar"></div></div>
+<div class="stats"><span id="receivePercent">0%</span><span id="receiveSize">—</span><span id="receiveState">—</span></div>
+<a id="download" class="download hidden" style="margin-top:14px" download>Download received file</a>
+</section>
+<section class="panel wide">
+<div class="transfer-head"><div><div class="step">PRIVACY &amp; LIMITS</div><h2>What stays private?</h2></div><span class="pill">ENCRYPTED CHANNEL</span></div>
+<p class="muted" style="margin:12px 0 0">File bytes travel through the WebRTC data channel, protected by WebRTC's built-in encryption. The website does not upload or retain your file. Connection codes should be shared privately because anyone with the relevant code may be able to join before the peer connection is established. Large incoming files are held in browser memory before download, so available device memory matters.</p>
+</section>
+</div>
+<p class="foot"><strong>Current version:</strong> one transfer per page session; both people must keep the tab open. No automatic resume after disconnect yet. Direct peer-to-peer is attempted; because there is no TURN relay, NAT/firewall restrictions can prevent a connection. Transfer speed depends on both internet connections and routing.</p>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const MAX = 1024 * 1024 * 1024;
+  const CHUNK = 64 * 1024;
+  const rtcConfig = {iceServers:[{urls:"stun:stun.l.google.com:19302"}]};
+  let pc = null, channel = null, selectedFile = null, incoming = [], incomingBytes = 0, incomingMeta = null, startedAt = 0, sentBytes = 0, busy = false;
+
+  function setStatus(id, message, kind="") { const el=$(id); el.textContent=message; el.className="status"+(kind?" "+kind:""); }
+  function encodeCode(value) { return btoa(unescape(encodeURIComponent(JSON.stringify(value)))); }
+  function decodeCode(value) { return JSON.parse(decodeURIComponent(escape(atob(value.trim())))); }
+  function waitIce(peer) {
+    if (peer.iceGatheringState === "complete") return Promise.resolve();
+    return new Promise(resolve => {
+      const done = () => { if (peer.iceGatheringState === "complete") { peer.removeEventListener("icegatheringstatechange", done); resolve(); } };
+      peer.addEventListener("icegatheringstatechange", done);
+      setTimeout(() => { peer.removeEventListener("icegatheringstatechange", done); resolve(); }, 25000);
+    });
+  }
+  async function copy(textarea, buttonId) {
+    if (!textarea.value) return;
+    try { await navigator.clipboard.writeText(textarea.value); setStatus(buttonId==="copyOffer"?"sendStatus":"receiveStatus","Connection code copied. Share it with the other person.","good"); }
+    catch { textarea.focus(); textarea.select(); document.execCommand("copy"); }
+  }
+  $("file").addEventListener("change", e => {
+    selectedFile = e.target.files[0] || null;
+    if (selectedFile) setStatus("sendStatus", selectedFile.size > MAX ? "This file is larger than the 1 GB limit." : selectedFile.name+" · "+formatBytes(selectedFile.size));
+  });
+  function formatBytes(n) { if (!Number.isFinite(n)) return "—"; const u=["B","KB","MB","GB"]; let i=0; while(n>=1024&&i<u.length-1){n/=1024;i++;} return n.toFixed(i?1:0)+" "+u[i]; }
+  function formatTime(s) { if (!Number.isFinite(s)||s<0) return "—"; if(s<60)return Math.ceil(s)+"s left"; return Math.floor(s/60)+"m "+Math.ceil(s%60)+"s left"; }
+  function resetPeer() { if(channel){try{channel.close()}catch{}} if(pc){try{pc.close()}catch{}} channel=null;pc=null; }
+  $("makeOffer").onclick = async () => {
+    if(!selectedFile){setStatus("sendStatus","Choose a file first.","bad");return;}
+    if(selectedFile.size>MAX){setStatus("sendStatus","Maximum file size is 1 GB.","bad");return;}
+    try {
+      resetPeer(); $("makeOffer").disabled=true; setStatus("sendStatus","Preparing a secure peer connection…");
+      pc=new RTCPeerConnection(rtcConfig);
+      channel=pc.createDataChannel("file-transfer",{ordered:true});
+      channel.binaryType="arraybuffer";
+      channel.bufferedAmountLowThreshold=1024*1024;
+      channel.onopen=()=>{setStatus("sendStatus","Connected securely. Starting transfer…","good"); beginSend();};
+      channel.onclose=()=>{if(busy)setStatus("sendStatus","Connection closed. Transfer may be incomplete.","bad");};
+      pc.onconnectionstatechange=()=>{if(pc && ["failed","disconnected"].includes(pc.connectionState))setStatus("sendStatus","Peer connection "+pc.connectionState+". Try creating a new offer or use a different network.","bad");};
+      const offer=await pc.createOffer(); await pc.setLocalDescription(offer); await waitIce(pc);
+      $("offerOut").value=encodeCode(pc.localDescription); $("copyOffer").disabled=false; $("connect").disabled=false;
+      setStatus("sendStatus","Offer ready. Copy it to the receiver, then paste their answer below.","good");
+    } catch(err) { setStatus("sendStatus","Could not create offer: "+err.message,"bad"); }
+    finally {$("makeOffer").disabled=false;}
+  };
+  $("copyOffer").onclick=()=>copy($("offerOut"),"copyOffer");
+  $("makeAnswer").onclick=async()=>{
+    try {
+      resetPeer(); $("makeAnswer").disabled=true; setStatus("receiveStatus","Reading offer and preparing answer…");
+      const offer=decodeCode($("offerIn").value);
+      pc=new RTCPeerConnection(rtcConfig);
+      pc.ondatachannel=e=>{
+        channel=e.channel; channel.binaryType="arraybuffer";
+        channel.onmessage=receiveMessage;
+        channel.onopen=()=>setStatus("receiveStatus","Connected securely. Waiting for the sender…","good");
+        channel.onclose=()=>{if(incomingMeta && incomingBytes<incomingMeta.size)setStatus("receiveStatus","Connection closed before the file finished.","bad");};
+      };
+      pc.onconnectionstatechange=()=>{if(pc && ["failed","disconnected"].includes(pc.connectionState))setStatus("receiveStatus","Peer connection "+pc.connectionState+". Try another network.","bad");};
+      await pc.setRemoteDescription(offer);
+      const answer=await pc.createAnswer(); await pc.setLocalDescription(answer); await waitIce(pc);
+      $("answerOut").value=encodeCode(pc.localDescription); $("copyAnswer").disabled=false;
+      setStatus("receiveStatus","Answer ready. Copy it back to the sender and keep this page open.","good");
+    } catch(err){setStatus("receiveStatus","Could not create answer: "+err.message,"bad");}
+    finally{$("makeAnswer").disabled=false;}
+  };
+  $("copyAnswer").onclick=()=>copy($("answerOut"),"copyAnswer");
+  $("connect").onclick=async()=>{
+    try {
+      if(!pc||!channel){setStatus("sendStatus","Create an offer first.","bad");return;}
+      const answer=decodeCode($("answerIn").value);
+      await pc.setRemoteDescription(answer);
+      setStatus("sendStatus","Answer accepted. Waiting for secure connection…");
+    } catch(err){setStatus("sendStatus","Invalid answer code: "+err.message,"bad");}
+  };
+  function waitForBuffer() {
+    if(channel.bufferedAmount < 4*1024*1024) return Promise.resolve();
+    return new Promise(resolve=>channel.addEventListener("bufferedamountlow",resolve,{once:true}));
+  }
+  async function beginSend() {
+    if(busy || !channel || channel.readyState!=="open")return;
+    busy=true; startedAt=Date.now(); sentBytes=0;
+    try {
+      channel.send(JSON.stringify({type:"meta",name:selectedFile.name,size:selectedFile.size,mime:selectedFile.type||"application/octet-stream"}));
+      for(let offset=0;offset<selectedFile.size;offset+=CHUNK){
+        if(channel.readyState!=="open")throw new Error("Connection lost");
+        await waitForBuffer();
+        const part=await selectedFile.slice(offset,Math.min(offset+CHUNK,selectedFile.size)).arrayBuffer();
+        channel.send(part); sentBytes+=part.byteLength; updateSend();
+      }
+      await waitForBuffer(); channel.send(JSON.stringify({type:"done"}));
+      setStatus("sendStatus","File sent successfully. Ask the receiver to download it.","good");
+    } catch(err){setStatus("sendStatus","Transfer stopped: "+err.message,"bad");}
+    finally{busy=false;}
+  }
+  function updateSend(){
+    const pct=selectedFile.size?sentBytes/selectedFile.size*100:100;
+    const elapsed=(Date.now()-startedAt)/1000, speed=elapsed>0?sentBytes/elapsed:0, remain=speed>0?(selectedFile.size-sentBytes)/speed:NaN;
+    $("sendBar").style.width=pct+"%";$("sendPercent").textContent=pct.toFixed(1)+"%";
+    $("sendSpeed").textContent=formatBytes(speed)+"/s";$("sendEta").textContent=formatTime(remain);
+  }
+  function receiveMessage(event){
+    if(typeof event.data==="string"){
+      let msg;try{msg=JSON.parse(event.data)}catch{return;}
+      if(msg.type==="meta"){incoming=[];incomingBytes=0;incomingMeta=msg;setStatus("receiveStatus","Receiving "+msg.name+"…","good");$("download").classList.add("hidden");$("receiveSize").textContent="0 / "+formatBytes(msg.size);}
+      if(msg.type==="done"&&incomingMeta){
+        const blob=new Blob(incoming,{type:incomingMeta.mime});
+        const url=URL.createObjectURL(blob);$("download").href=url;$("download").download=incomingMeta.name;$("download").textContent="Download "+incomingMeta.name;$("download").classList.remove("hidden");
+        setStatus("receiveStatus","Transfer complete. Your file is ready to download.","good");
+        incoming=[];incomingMeta=null;
+      }
+      return;
+    }
+    if(!incomingMeta)return;
+    incoming.push(event.data);incomingBytes+=event.data.byteLength;
+    const pct=incomingMeta.size?incomingBytes/incomingMeta.size*100:100;
+    $("receiveBar").style.width=pct+"%";$("receivePercent").textContent=pct.toFixed(1)+"%";$("receiveSize").textContent=formatBytes(incomingBytes)+" / "+formatBytes(incomingMeta.size);
+    $("receiveState").textContent="Receiving";
+  }
+})();
+</script>
+</body></html>
